@@ -384,7 +384,7 @@
                     <div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: stretch;">
 
                         <!-- Block 1: Save The Date Card -->
-                        <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 290px; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.06);">
+                        <div id="bulk-savedate-card" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 290px; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.06);">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 11px; font-weight: 800; color: #166534; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px;">
                                     <span>💌</span> Save The Date
@@ -419,7 +419,7 @@
                         </div>
 
                         <!-- Block 2: Wedding Invitation Card -->
-                        <div style="background: #eef2ff; border: 1.5px solid #c7d2fe; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 290px; box-shadow: 0 2px 4px rgba(79, 70, 229, 0.06);">
+                        <div id="bulk-invitation-card" style="background: #eef2ff; border: 1.5px solid #c7d2fe; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 290px; box-shadow: 0 2px 4px rgba(79, 70, 229, 0.06);">
                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                 <span style="font-size: 11px; font-weight: 800; color: #3730a3; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px;">
                                     <span>💍</span> Wedding Invitation
@@ -485,13 +485,10 @@
                     @forelse($guestlists as $guest)
                         <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.2s;">
                             <td style="padding: 18px;">
-                                @if($guest->invitation_sent)
-                                    <input type="checkbox" disabled
-                                        style="width: 17px; height: 17px; cursor: not-allowed; opacity: 0.3;">
-                                @else
-                                    <input type="checkbox" class="guest-item" name="ids[]" value="{{ $guest->id }}"
-                                        form="bulk-send-form" style="width: 17px; height: 17px; cursor: pointer;">
-                                @endif
+                                <input type="checkbox" class="guest-item" name="ids[]" value="{{ $guest->id }}"
+                                    data-save-date-sent="{{ $guest->save_date_sent ? '1' : '0' }}"
+                                    data-invitation-sent="{{ $guest->invitation_sent ? '1' : '0' }}"
+                                    form="bulk-send-form" style="width: 17px; height: 17px; cursor: pointer;">
                             </td>
                             <td style="padding: 18px;">
                                 <div style="font-weight: 700; color: #1e293b; font-size: 15px;">{{ $guest->guest_name }}</div>
@@ -663,17 +660,32 @@
                 <button onclick="closeReminderModal()"
                     style="background: none; border: none; font-size: 24px; cursor: pointer; color: #94a3b8;">&times;</button>
             </div>
-            <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
-                Upload a header image for your automated WhatsApp reminders. The campaign will run daily to keep your guests
-                updated!
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+                Upload either an <strong>image</strong> or a <strong>video</strong> for your WhatsApp reminder. It will be sent to <strong id="reminder-selected-count">0</strong> selected guest(s).
             </p>
             <form action="{{ route('host.guestlist.sendReminders') }}" method="POST" enctype="multipart/form-data">
                 @csrf
-                <div style="margin-bottom: 20px;">
+                <div id="reminder-selected-ids"></div>
+                <div style="margin-bottom: 16px;">
                     <label
+                        style="display: block; font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 8px;">Media
+                        Type:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; background: #f8fafc;">
+                            <input type="radio" name="media_type" value="image" checked onchange="toggleReminderMediaType(this.value)">
+                            Image
+                        </label>
+                        <label style="flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; background: #f8fafc;">
+                            <input type="radio" name="media_type" value="video" onchange="toggleReminderMediaType(this.value)">
+                            Video
+                        </label>
+                    </div>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label id="reminder_media_label"
                         style="display: block; font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 10px;">Reminder
-                        Image:</label>
-                    <input type="file" name="reminder_image" required accept="image/*"
+                        Image (Max 4MB):</label>
+                    <input type="file" name="reminder_media" id="reminder_media_input" required accept="image/*"
                         style="width: 100%; padding: 10px; border: 1px dashed #ddd; border-radius: 8px;">
                 </div>
                 <div style="margin-bottom: 20px;">
@@ -683,7 +695,7 @@
                     <div
                         style="display: flex; flex-direction: column; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
                         <label style="font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 10px;">
-                            <input type="checkbox" name="channels[]" value="whatsapp" style="width: 16px; height: 16px;">
+                            <input type="checkbox" name="channels[]" value="whatsapp" checked style="width: 16px; height: 16px;">
                             WhatsApp
                         </label>
                         <label style="font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 10px;">
@@ -828,7 +840,35 @@
         }
 
         function openReminderModal() {
+            const checkedBoxes = document.querySelectorAll('.guest-item:checked');
+            if (checkedBoxes.length === 0) {
+                alert('Please select at least one guest to send reminders.');
+                return;
+            }
+            const container = document.getElementById('reminder-selected-ids');
+            container.innerHTML = '';
+            checkedBoxes.forEach(cb => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'ids[]';
+                input.value = cb.value;
+                container.appendChild(input);
+            });
+            document.getElementById('reminder-selected-count').innerText = checkedBoxes.length;
             document.getElementById('reminderModal').style.display = 'flex';
+        }
+
+        function toggleReminderMediaType(type) {
+            const input = document.getElementById('reminder_media_input');
+            const label = document.getElementById('reminder_media_label');
+            input.value = '';
+            if (type === 'video') {
+                input.accept = 'video/mp4,video/quicktime,video/webm,video/*';
+                label.innerText = 'Reminder Video (MP4/MOV/WEBM, Max 16MB):';
+            } else {
+                input.accept = 'image/*';
+                label.innerText = 'Reminder Image (Max 4MB):';
+            }
         }
 
         function closeReminderModal() {
@@ -836,8 +876,17 @@
         }
 
         function toggleBar() {
-            const checked = document.querySelectorAll('.guest-item:checked').length;
-            bulkBar.style.display = checked > 0 ? 'block' : 'none';
+            const checkedItems = Array.from(document.querySelectorAll('.guest-item:checked'));
+            const checked = checkedItems.length;
+            const hasPendingSaveDate = checkedItems.some(el => el.dataset.saveDateSent !== '1');
+            const hasPendingInvite = checkedItems.some(el => el.dataset.invitationSent !== '1');
+
+            const saveDateCard = document.getElementById('bulk-savedate-card');
+            const inviteCard = document.getElementById('bulk-invitation-card');
+            if (saveDateCard) saveDateCard.style.display = hasPendingSaveDate ? 'flex' : 'none';
+            if (inviteCard) inviteCard.style.display = hasPendingInvite ? 'flex' : 'none';
+
+            bulkBar.style.display = (checked > 0 && (hasPendingSaveDate || hasPendingInvite)) ? 'block' : 'none';
             countText.innerText = checked + (checked === 1 ? " Guest Selected" : " Guests Selected");
         }
 
@@ -904,17 +953,12 @@
         }
 
         function previewInvitationDirect() {
-            const checked = document.querySelectorAll('.guest-item:checked').length;
-            if (checked === 0) {
-                alert('Please select at least one guest first.');
-                return;
-            }
-            openPreviewModal();
+            openPreviewModal(null, true);
         }
 
-        function openPreviewModal(template) {
+        function openPreviewModal(template, skipGuestCheck = false) {
             const checked = document.querySelectorAll('.guest-item:checked').length;
-            if (checked === 0) {
+            if (!skipGuestCheck && checked === 0) {
                 alert('Please select at least one guest to send invitations.');
                 return;
             }
@@ -947,6 +991,11 @@
         }
 
         function confirmSend() {
+            const checked = document.querySelectorAll('.guest-item:checked').length;
+            if (checked === 0) {
+                alert('Please select at least one guest to send invitations.');
+                return;
+            }
             const form = document.getElementById('bulk-send-form');
             form.action = "{{ route('host.guestlist.bulkSend') }}";
             form.submit();

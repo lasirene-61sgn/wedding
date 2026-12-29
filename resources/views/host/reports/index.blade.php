@@ -69,10 +69,16 @@
                 <h2 class="mb-0 mt-2">{{ number_format($stats['rejected']) }}</h2>
             </div>
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-md-2 mb-3">
             <div class="stat-card" style="border-top: 4px solid #8b5cf6;">
                 <small class="text-muted fw-bold" style="color: #8b5cf6 !important;">TOTAL CEREMONIES</small>
                 <h2 class="mb-0 mt-2">{{ number_format($stats['ceremonies']) }}</h2>
+            </div>
+        </div>
+        <div class="col-md-2 mb-3">
+            <div class="stat-card" style="border-top: 4px solid #0ea5e9;">
+                <small class="fw-bold" style="color: #0284c7 !important;">REMINDERS SENT</small>
+                <h2 class="mb-0 mt-2">{{ number_format($stats['reminders_sent'] ?? 0) }}</h2>
             </div>
         </div>
     </div>
@@ -135,15 +141,25 @@
             </div>
 
             <div class="col-md-2">
-                <label class="small fw-bold text-muted mb-1">Show Entries</label>
+                <label class="small fw-bold text-muted mb-1">Reminder Status</label>
+                <select name="reminder_status" class="form-select">
+                    <option value="">All</option>
+                    <option value="sent" {{ request('reminder_status') == 'sent' ? 'selected' : '' }}>Sent / Received</option>
+                    <option value="failed" {{ request('reminder_status') == 'failed' ? 'selected' : '' }}>Failed</option>
+                    <option value="not_sent" {{ request('reminder_status') == 'not_sent' ? 'selected' : '' }}>Not Sent</option>
+                </select>
+            </div>
+
+            <div class="col-md-1">
+                <label class="small fw-bold text-muted mb-1">Rows</label>
                 <select name="per_page" class="form-select" onchange="this.form.submit()">
                     @foreach([15, 25, 50, 100] as $count)
-                        <option value="{{ $count }}" {{ request('per_page') == $count ? 'selected' : '' }}>{{ $count }} Rows</option>
+                        <option value="{{ $count }}" {{ request('per_page') == $count ? 'selected' : '' }}>{{ $count }}</option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="col-md-3 d-flex align-items-end gap-2">
+            <div class="col-md-2 d-flex align-items-end gap-2">
                 <button type="submit" class="btn btn-primary w-100 fw-bold">Apply Filters</button>
                 <a href="{{ route('host.reports.index') }}" class="btn btn-outline-secondary w-100">Reset</a>
             </div>
@@ -161,6 +177,7 @@
                         <th>Guest Information</th>
                         <th>Invited Via</th>
                         <th>RSVP Status</th>
+                        <th>Reminder Status</th>
                         <th>Assigned Ceremonies</th>
                     </tr>
                 </thead>
@@ -184,13 +201,29 @@
                                 {{ ucfirst($guest->status) }}
                             </span>
                         </td>
+                        <td>
+                            @if($guest->reminder_sent)
+                                <span class="badge-accepted">
+                                    Sent{{ $guest->reminder_media_type ? ' (' . ucfirst($guest->reminder_media_type) . ')' : '' }}
+                                </span>
+                                @if($guest->reminder_sent_at)
+                                    <div class="text-muted" style="font-size: 11px; margin-top: 3px;">
+                                        {{ $guest->reminder_sent_at->format('d M Y, h:i A') }}
+                                    </div>
+                                @endif
+                            @elseif($guest->reminder_status === 'failed')
+                                <span class="badge-rejected">Failed</span>
+                            @else
+                                <span class="badge-pending">Not Sent</span>
+                            @endif
+                        </td>
                         <td class="text-muted small" style="max-width: 250px;">
                             {!! $guest->detailed_assigned_ceremonies !!}
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="text-center py-5">
+                        <td colspan="6" class="text-center py-5">
                             <div class="text-muted">No guest records found matching your filters.</div>
                         </td>
                     </tr>

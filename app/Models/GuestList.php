@@ -14,11 +14,15 @@ class GuestList extends Model
         'host_id', 'ceramony_id', 'uuid', 'guest_name',  'guest_number', 'guest_email', 'relation','gender',
         'alternate_number', 'whatsapp_number', 'age', 'complex', 'floor', 'door_no', 'street_name' ,'pincode',
         'area_name', 'district', 'state', 'circle',  'country', 'location_map', 'invitation_sent', 'sent_at',
-        'send_via', 'assigned_ceremonies', 'status', 'ceremony_status', 'category_id', 'rsvp_status', 'save_date_sent'
+        'send_via', 'assigned_ceremonies', 'status', 'ceremony_status', 'category_id', 'rsvp_status', 'save_date_sent',
+        'reminder_scheduled', 'reminder_sent', 'reminder_media_type', 'reminder_status', 'reminder_sent_at',
     ];
 
     protected $casts = [
         'ceremony_status' => 'array',
+        'reminder_scheduled' => 'boolean',
+        'reminder_sent' => 'boolean',
+        'reminder_sent_at' => 'datetime',
     ];
 
     protected static function boot()

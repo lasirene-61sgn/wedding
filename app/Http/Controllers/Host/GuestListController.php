@@ -79,13 +79,24 @@ class GuestListController extends Controller
     public function previewTemplate(Request $request)
     {
         $hostId = Auth::guard('host')->id() ?? Auth::id();
-        $invitation = \App\Models\Invitation::where('host_id', $hostId)->first();
+        $invitation = \App\Models\Invitation::where('host_id', $hostId)->latest()->first();
         $template = $request->query('template')
             ?? ($invitation->selected_html_template ?? 'invitation/happywed.html');
 
-        return redirect()->route('host.invitation.live-preview', [
-            'template' => $template
-        ]);
+        $html = \App\Services\InvitationTemplateService::render(
+            $template,
+            (int) $hostId,
+            $invitation,
+            null,
+            [],
+            false
+        );
+
+        if ($html === null) {
+            return response("<div style='padding:30px; text-align:center; color:#dc3545; font-family: sans-serif;'><strong>Template Not Found:</strong> Could not resolve file path for <code>" . htmlspecialchars(ltrim($template, '/\\')) . "</code></div>", 200);
+        }
+
+        return response($html, 200)->header('Content-Type', 'text/html');
     }
 
     public function previewSaveDate(Request $request)
@@ -354,10 +365,16 @@ class GuestListController extends Controller
         ]);
 
         if ($request->filled('invitation_template')) {
-            $invitation = \App\Models\Invitation::where('host_id', Auth::id())->first();
+            $invitation = \App\Models\Invitation::where('host_id', Auth::id())->latest()->first();
             if ($invitation) {
                 $invitation->selected_html_template = $request->invitation_template;
                 $invitation->save();
+
+                // Remove any stale GrapesJS custom HTML so the newly selected template renders for guests
+                $customFilepath = public_path('uploads/host_templates/host_' . Auth::id() . '_inv_' . $invitation->id . '.html');
+                if (file_exists($customFilepath)) {
+                    @unlink($customFilepath);
+                }
             }
         }
 
@@ -579,8 +596,21 @@ class GuestListController extends Controller
 
     public function sendReminders(Request $request, InvitationService $invitationService)
     {
+        $mediaType = $request->input('media_type', 'image');
+        if (!in_array($mediaType, ['image', 'video'], true)) {
+            $mediaType = 'image';
+        }
+
+        $fileRule = $mediaType === 'video'
+            ? 'required|file|mimes:mp4,mov,avi,webm,3gp|max:16384'
+            : 'required|image|mimes:jpeg,png,jpg,gif,webp|max:4096';
+
         $request->validate([
-            'reminder_image' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+            'media_type' => 'required|in:image,video',
+            'reminder_media' => $fileRule,
+            'channels' => 'nullable|array',
         ]);
 
         $host = Auth::user();
@@ -590,72 +620,109 @@ class GuestListController extends Controller
             return back()->with('error', 'Please configure your Invitation Details first before sending Reminders.');
         }
 
-        if ($request->hasFile('reminder_image')) {
-            $newFileSize = $request->file('reminder_image')->getSize();
+        if ($request->hasFile('reminder_media')) {
+            $newFileSize = $request->file('reminder_media')->getSize();
             if (!\App\Services\StorageService::hasSufficientStorage(Auth::id(), $newFileSize)) {
                 return redirect()->back()->with('error', 'Storage limit reached. Please upgrade your package to upload more files.');
             }
-            $imagePath = $request->file('reminder_image')->store('reminders', 'public');
-            $host->reminder_image = $imagePath;
+            $mediaPath = $request->file('reminder_media')->store('reminders', 'public');
+            if ($mediaType === 'video') {
+                $host->reminder_video = $mediaPath;
+            } else {
+                $host->reminder_image = $mediaPath;
+            }
+            $host->reminder_media_type = $mediaType;
         }
 
         $host->reminders_active = true;
         $host->save();
 
-        $guests = \App\Models\GuestList::where('host_id', $host->id)
-            ->where('invitation_sent', true)
-            ->where('reminder_sent', false)
+        $selectedChannels = $request->input('channels', ['whatsapp']);
+        if (empty($selectedChannels)) {
+            $selectedChannels = ['whatsapp'];
+        }
+
+        $guests = \App\Models\GuestList::whereIn('id', $request->ids)
+            ->where('host_id', $host->id)
             ->get();
 
-        $newSends = 0;
-        foreach ($guests as $g) {
-            if (!$g->reminder_sent) {
-                $newSends++;
+        $eligibleCount = $guests->filter(fn ($g) => !empty($g->category_id))->count();
+
+        // Use effective limits (package + addons)
+        $channelLimitMap = [
+            'whatsapp' => ['limit' => $host->effectiveWhatsappLimit(), 'sent_field' => 'whatsapp_sent_count'],
+            'sms' => ['limit' => $host->effectiveSmsLimit(), 'sent_field' => 'sms_sent_count'],
+            'email' => ['limit' => $host->effectiveEmailLimit(), 'sent_field' => 'email_sent_count'],
+        ];
+
+        foreach ($selectedChannels as $channel) {
+            if (!isset($channelLimitMap[$channel])) {
+                continue;
+            }
+            $limit = $channelLimitMap[$channel]['limit'];
+            if ($limit <= 0) {
+                continue;
+            }
+            $sentField = $channelLimitMap[$channel]['sent_field'];
+            $alreadySent = (int) ($host->$sentField ?? 0);
+            if (($alreadySent + $eligibleCount) > $limit) {
+                return back()->with(
+                    'error',
+                    ucfirst($channel) . ' limit reached! Your combined limit is ' . $limit .
+                    ' ' . ucfirst($channel) . ' messages. You have already sent ' . $alreadySent . '.'
+                );
             }
         }
 
-        // Use effective limits (package + addons)
-        $waLimit = $host->effectiveWhatsappLimit();
-        $smsLimit = $host->effectiveSmsLimit();
-        $emLimit = $host->effectiveEmailLimit();
-
-        // 3. Current Usage
-        $waSent = (int) ($host->whatsapp_sent_count ?? 0);
-        $smsSent = (int) ($host->sms_sent_count ?? 0);
-        $emSent = (int) ($host->email_sent_count ?? 0);
-
-        if (
-            ($waLimit > 0 && ($waSent + $newSends) > $waLimit) ||
-            ($smsLimit > 0 && ($smsSent + $newSends) > $smsLimit) ||
-            ($emLimit > 0 && ($emSent + $newSends) > $emLimit)
-        ) {
-            return back()->with('error', 'Message limit reached! Please check your remaining quotas.');
-        }
-
         $skipped = 0;
+        $sentCount = 0;
+        $failedCount = 0;
+
         foreach ($guests as $guest) {
             if (!$guest->category_id) {
                 $skipped++;
                 continue;
             }
 
-            $invitationService->sendBulkReminders($guest, ['whatsapp']);
+            $delivered = $invitationService->sendBulkReminders($guest, $selectedChannels, '', $mediaType);
 
             $guest->update([
-                'reminder_sent' => true,
-                'reminder_scheduled' => true
+                'reminder_sent' => $delivered,
+                'reminder_scheduled' => true,
+                'reminder_media_type' => $mediaType,
+                'reminder_status' => $delivered ? 'sent' : 'failed',
+                'reminder_sent_at' => now(),
             ]);
+
+            if ($delivered) {
+                $sentCount++;
+            } else {
+                $failedCount++;
+            }
         }
 
-        if ($newSends > 0) {
-            $host->messages_sent_count = ($host->messages_sent_count ?? 0) + $newSends;
+        if ($sentCount > 0) {
+            $host->reminders_sent_count = ($host->reminders_sent_count ?? 0) + $sentCount;
+            foreach ($selectedChannels as $channel) {
+                if ($channel === 'whatsapp') {
+                    $host->whatsapp_sent_count = ($host->whatsapp_sent_count ?? 0) + $sentCount;
+                } elseif ($channel === 'sms') {
+                    $host->sms_sent_count = ($host->sms_sent_count ?? 0) + $sentCount;
+                } elseif ($channel === 'email') {
+                    $host->email_sent_count = ($host->email_sent_count ?? 0) + $sentCount;
+                }
+            }
             $host->save();
         }
 
+        $parts = ["Reminders processed: {$sentCount} sent"];
+        if ($failedCount > 0) {
+            $parts[] = "{$failedCount} failed";
+        }
         if ($skipped > 0) {
-            return back()->with('success', "Reminders operation completed. " . $skipped . " guest(s) were skipped because they have no category assigned.");
+            $parts[] = "{$skipped} skipped (no category assigned)";
         }
 
-        return back()->with('success', "Reminders sent successfully to all invited guests!");
+        return back()->with('success', implode(', ', $parts) . '.');
     }
 }

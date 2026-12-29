@@ -20,11 +20,12 @@ class ReportController extends Controller
 
         // Efficient counting (doesn't load objects into memory)
         $stats = [
-            'total'    => GuestList::where('host_id', $hostId)->count(),
-            'accepted' => GuestList::where('host_id', $hostId)->where('status', 'accepted')->count(),
-            'rejected' => GuestList::where('host_id', $hostId)->where('status', 'rejected')->count(),
-            'pending'  => GuestList::where('host_id', $hostId)->where('status', 'pending')->count(),
-            'ceremonies' => Ceramonies::where('host_id', $hostId)->count(),
+            'total'          => GuestList::where('host_id', $hostId)->count(),
+            'accepted'       => GuestList::where('host_id', $hostId)->where('status', 'accepted')->count(),
+            'rejected'       => GuestList::where('host_id', $hostId)->where('status', 'rejected')->count(),
+            'pending'        => GuestList::where('host_id', $hostId)->where('status', 'pending')->count(),
+            'ceremonies'     => Ceramonies::where('host_id', $hostId)->count(),
+            'reminders_sent' => GuestList::where('host_id', $hostId)->where('reminder_sent', true)->count(),
         ];
 
         // Ceremony-wise guest count
@@ -75,6 +76,20 @@ class ReportController extends Controller
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        if ($request->filled('reminder_status')) {
+            if ($request->reminder_status === 'sent') {
+                $query->where('reminder_sent', true);
+            } elseif ($request->reminder_status === 'failed') {
+                $query->where('reminder_status', 'failed');
+            } elseif ($request->reminder_status === 'not_sent') {
+                $query->where(function ($q) {
+                    $q->where('reminder_sent', false)->orWhereNull('reminder_sent');
+                })->where(function ($q) {
+                    $q->whereNull('reminder_status')->orWhere('reminder_status', '!=', 'failed');
+                });
+            }
         }
 
         // Fixed Pagination Logic

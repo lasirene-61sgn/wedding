@@ -46,6 +46,11 @@ class Host extends Authenticatable
         'sms_addon_limit',
         'email_addon_limit',
         'quick_setup_status',
+        'reminder_image',
+        'reminder_video',
+        'reminder_media_type',
+        'reminders_active',
+        'reminders_sent_count',
     ];
 
     protected $casts = [

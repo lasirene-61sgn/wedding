@@ -194,303 +194,34 @@ class GuestInvitationController extends Controller
         $guest = $invite;
         $hostId = $invite->host_id;
 
-        // Determine the guest's addressed name
-        $guestAddressing = htmlspecialchars($guest->guest_name);
-        // Assuming GuestCategory or relation could denote Couple/Family, but we'll use a basic logic:
-        // If guest has 'gender' or 'relation', we might add " & Family", but for now just use guest_name
-        // A generic suffix could be added based on `group_type` if we fetch the category, but the DB schema for guest_lists doesn't have group_type directly.
-        // Let's check GuestCategory if applicable.
-        $guestCategory = \App\Models\GuestCategory::find($guest->caetgory_id ?? $guest->category_id);
-        if ($guestCategory) {
-            if ($guestCategory->group_type === 'couple') {
-                $guestAddressing .= ' & Partner';
-            } elseif ($guestCategory->group_type === 'family') {
-                $guestAddressing .= ' & Family';
-            }
-        }
-
         // Fetch Invitation
-        $invitation = \App\Models\Invitation::where('host_id', $hostId)->first();
+        $invitation = \App\Models\Invitation::where('host_id', $hostId)->latest()->first();
         if (!$invitation || !$invitation->selected_html_template) {
             return response("<div style='padding:40px; text-align:center; color:#888; font-family: sans-serif;'>The host has not setup their invitation template yet.</div>", 200);
         }
 
-        $template = $invitation->selected_html_template;
-        $cleanTemplate = ltrim($template, '/\\');
+        $isBuiltinTemplate = in_array(
+            strtolower(basename($invitation->selected_html_template)),
+            \App\Services\InvitationTemplateService::BUILTIN_TEMPLATES,
+            true
+        );
 
-        $possiblePaths = [
-            public_path($cleanTemplate),
-            public_path('uploads/' . $cleanTemplate),
-            public_path('uploads/host_templates/' . basename($cleanTemplate)),
-            storage_path('app/public/' . $cleanTemplate),
-            base_path($cleanTemplate)
-        ];
+        $html = \App\Services\InvitationTemplateService::render(
+            $invitation->selected_html_template,
+            (int) $hostId,
+            $invitation,
+            $guest,
+            [],
+            !$isBuiltinTemplate
+        );
 
-        // Prioritize the custom template
-        $customFilename = "host_" . $hostId . "_inv_" . $invitation->id . ".html";
-        $customFilepath = public_path('uploads/host_templates/' . $customFilename);
-        if (file_exists($customFilepath)) {
-            array_unshift($possiblePaths, $customFilepath);
-        }
-
-        $path = null;
-        foreach ($possiblePaths as $p) {
-            if (file_exists($p) && is_file($p)) {
-                $path = $p;
-                break;
-            }
-        }
-
-        if (!$path) {
+        if ($html === null) {
             return response("<div style='padding:30px; text-align:center; color:#dc3545; font-family: sans-serif;'><strong>Template Not Found</strong></div>", 200);
-        }
-
-        $html = file_get_contents($path);
-
-        $bride = $invitation->bride_name ?? 'Bride Name';
-        $groom = $invitation->groom_name ?? 'Groom Name';
-        $brideFather = $invitation->bride_father_name ?? '';
-        $brideMother = $invitation->bride_mother_name ?? '';
-        $groomFather = $invitation->groom_father_name ?? '';
-        $groomMother = $invitation->groom_mother_name ?? '';
-
-        $rawDate = $invitation->wedding_date ?? null;
-        $date = !empty($rawDate) ? \Carbon\Carbon::parse($rawDate)->format('d F Y') : 'Date to be announced';
-        $time = $invitation->wedding_time ?? 'Time to be announced';
-
-        $venueName = 'Venue to be announced';
-        $venueAddress = '';
-        $venueMap = '';
-        if ($invitation->venue_id) {
-            $venue = \App\Models\VenueName::find($invitation->venue_id);
-            if ($venue) {
-                $venueName = $venue->venue_name;
-                $venueAddress = trim($venue->venue_address . ', ' . $venue->district . ', ' . $venue->state, ', ');
-                $venueMap = $venue->location_map ?? '';
-            }
-        }
-
-        // 1. Template block repetition support for Ceremonies
-        if (preg_match('/<!--\s*CEREMONY_ITEM\s*-->(.*?)<!--\s*\/CEREMONY_ITEM\s*-->/s', $html, $matches)) {
-            $itemTemplate = $matches[1];
-            $renderedItems = '';
-
-            // Dynamic Ceremonies HTML block - ONLY FOR ASSIGNED CEREMONIES
-            $assignedNames = explode(', ', $invite->assigned_ceremonies);
-            $detailedCeremonies = Ceramonies::where('host_id', $hostId)
-                ->whereIn('ceramony_name', $assignedNames)
-                ->orderBy('ceramony_date', 'asc')
-                ->orderBy('ceramony_time', 'asc')
-                ->get();
-
-            foreach ($detailedCeremonies as $ceremony) {
-                $cDate = $ceremony->ceramony_date ? \Carbon\Carbon::parse($ceremony->ceramony_date)->format('d M Y') : '';
-                $cTime = $ceremony->ceramony_time ? \Carbon\Carbon::parse($ceremony->ceramony_time)->format('h:i A') : '';
-                $cImage = !empty($ceremony->ceramony_image) ? asset('storage/' . $ceremony->ceramony_image) : '';
-
-                $cReplacements = [
-                    '[CERAMONY_NAME]'  => htmlspecialchars($ceremony->ceramony_name),
-                    '[CERAMONY_DATE]'  => $cDate,
-                    '[CERAMONY_TIME]'  => $cTime,
-                    '[CERAMONY_IMAGE]' => $cImage,
-                    '[VENUE_NAME]'     => htmlspecialchars($venueName),
-                ];
-
-                $renderedItems .= str_replace(array_keys($cReplacements), array_values($cReplacements), $itemTemplate);
-            }
-
-            $html = preg_replace('/<!--\s*CEREMONY_ITEM\s*-->.*?<!--\s*\/CEREMONY_ITEM\s*-->/s', $renderedItems, $html);
-            $ceremoniesHtml = ''; // Already handled
-        } else {
-            // Fallback for simple [CEREMONIES] placeholder
-            $ceremoniesHtml = '';
-            $assignedNames = explode(', ', $invite->assigned_ceremonies);
-            $detailedCeremonies = Ceramonies::where('host_id', $hostId)
-                ->whereIn('ceramony_name', $assignedNames)
-                ->orderBy('ceramony_date', 'asc')
-                ->orderBy('ceramony_time', 'asc')
-                ->get();
-
-            if ($detailedCeremonies->count() > 0) {
-                $ceremoniesHtml .= '<div class="ceremonies-container" style="display: grid; gap: 12px; margin: 15px 0;">';
-                foreach ($detailedCeremonies as $ceremony) {
-                    $cDate = $ceremony->ceramony_date ? \Carbon\Carbon::parse($ceremony->ceramony_date)->format('d M Y') : '';
-                    $cTime = $ceremony->ceramony_time ? \Carbon\Carbon::parse($ceremony->ceramony_time)->format('h:i A') : '';
-                    $ceremoniesHtml .= '<div class="ceremony-item" style="padding: 12px; border-left: 4px solid #b02663; background: rgba(0,0,0,0.03); border-radius: 6px;">';
-                    $ceremoniesHtml .= '<strong style="display:block; font-size: 1.1em; color: inherit;">' . htmlspecialchars($ceremony->ceramony_name) . '</strong>';
-                    $ceremoniesHtml .= '<span style="font-size: 0.9em; opacity: 0.85;">' . $cDate . ($cTime ? ' at ' . $cTime : '') . '</span>';
-                    $ceremoniesHtml .= '</div>';
-                }
-                $ceremoniesHtml .= '</div>';
-            }
-        }
-
-        // 2. Template block repetition support for Gallery
-        $pictures = Pictures::where('host_id', $hostId)->latest()->take(8)->get();
-        if (preg_match('/<!--\s*GALLERY_ITEM\s*-->(.*?)<!--\s*\/GALLERY_ITEM\s*-->/s', $html, $matches)) {
-            $itemTemplate = $matches[1];
-            $renderedItems = '';
-            foreach ($pictures as $pic) {
-                $pReplacements = [
-                    '[GALLERY_IMAGE]' => asset('storage/' . $pic->picture),
-                ];
-                $renderedItems .= str_replace(array_keys($pReplacements), array_values($pReplacements), $itemTemplate);
-            }
-            $html = preg_replace('/<!--\s*GALLERY_ITEM\s*-->.*?<!--\s*\/GALLERY_ITEM\s*-->/s', $renderedItems, $html);
-            $galleryHtml = '';
-        } else {
-            $galleryHtml = '';
-            if ($pictures->count() > 0) {
-                $galleryHtml .= '<div class="gallery-container" style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 15px 0;">';
-                foreach ($pictures as $pic) {
-                    $galleryHtml .= '<img src="' . asset('storage/' . $pic->picture) . '" style="width: 110px; height: 110px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">';
-                }
-                $galleryHtml .= '</div>';
-            }
-        }
-
-        // 3. Template block repetition support for Albums
-        $albums = Albums::where('host_id', $hostId)->latest()->take(5)->get();
-        if (preg_match('/<!--\s*ALBUM_ITEM\s*-->(.*?)<!--\s*\/ALBUM_ITEM\s*-->/s', $html, $matches)) {
-            $itemTemplate = $matches[1];
-            $renderedItems = '';
-            foreach ($albums as $album) {
-                $cover = !empty($album->album_images) && is_array($album->album_images) ? asset('storage/' . $album->album_images[0]) : '';
-                $aReplacements = [
-                    '[ALBUM_IMAGE]' => $cover,
-                    '[ALBUM_NAME]'  => htmlspecialchars($album->album_name),
-                ];
-                $renderedItems .= str_replace(array_keys($aReplacements), array_values($aReplacements), $itemTemplate);
-            }
-            $html = preg_replace('/<!--\s*ALBUM_ITEM\s*-->.*?<!--\s*\/ALBUM_ITEM\s*-->/s', $renderedItems, $html);
-            $albumsHtml = '';
-        } else {
-            $albumsHtml = '';
-            if ($albums->count() > 0) {
-                $albumsHtml .= '<div class="albums-container" style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin: 15px 0;">';
-                foreach ($albums as $album) {
-                    $albumsHtml .= '<div style="text-align:center;">';
-                    if (!empty($album->album_images) && is_array($album->album_images)) {
-                        $firstImg = $album->album_images[0];
-                        $albumsHtml .= '<img src="' . asset('storage/' . $firstImg) . '" style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">';
-                    }
-                    $albumsHtml .= '<strong style="display:block; margin-top:5px; font-size: 0.9em; color: inherit;">' . htmlspecialchars($album->album_name) . '</strong>';
-                    $albumsHtml .= '</div>';
-                }
-                $albumsHtml .= '</div>';
-            }
-        }
-
-        // 4. Template block repetition support for Videos
-        $videos = Videos::where('host_id', $hostId)->latest()->take(5)->get();
-        if (preg_match('/<!--\s*VIDEO_ITEM\s*-->(.*?)<!--\s*\/VIDEO_ITEM\s*-->/s', $html, $matches)) {
-            $itemTemplate = $matches[1];
-            $renderedItems = '';
-            foreach ($videos as $vid) {
-                $vReplacements = [
-                    '[VIDEO_URL]' => asset('storage/' . $vid->videos),
-                ];
-                $renderedItems .= str_replace(array_keys($vReplacements), array_values($vReplacements), $itemTemplate);
-            }
-            $html = preg_replace('/<!--\s*VIDEO_ITEM\s*-->.*?<!--\s*\/VIDEO_ITEM\s*-->/s', $renderedItems, $html);
-            $videosHtml = '';
-        } else {
-            $videosHtml = '';
-            if ($videos->count() > 0) {
-                $videosHtml .= '<div class="videos-container" style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin: 15px 0;">';
-                foreach ($videos as $vid) {
-                    $videosHtml .= '<video controls src="' . asset('storage/' . $vid->videos) . '" style="width: 250px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);"></video>';
-                }
-                $videosHtml .= '</div>';
-            }
-        }
-
-        // Dynamic Save the Date message & picture block
-        $saveDate = \App\Models\SaveDate::where('host_id', $hostId)->latest()->first();
-        $saveDateHtml = '';
-        if ($saveDate) {
-            $saveDateHtml = '<div class="save-the-date-container" style="text-align: center; margin: 20px 0;">';
-            if (!empty($saveDate->image)) {
-                $saveDateHtml .= '<img src="' . asset('storage/' . $saveDate->image) . '" style="max-width: 220px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.15);"><br>';
-            }
-            $saveDateHtml .= '<p style="font-style: italic; font-weight: 500; font-size: 1.05em;">' . htmlspecialchars($saveDate->message) . '</p>';
-            $saveDateHtml .= '</div>';
-        }
-
-        // Selected Background Theme Image
-        $bgId = $invitation->selected_background_id;
-        $bgUrl = '';
-        if ($bgId) {
-            $bg = \App\Models\CeramonyBackground::find($bgId);
-            if ($bg) {
-                $bgUrl = asset('storage/' . $bg->image_path);
-            }
-        }
-
-        $brideInitial = !empty(trim($bride)) ? mb_substr(trim($bride), 0, 1) : '';
-        $groomInitial = !empty(trim($groom)) ? mb_substr(trim($groom), 0, 1) : '';
-
-        $guestSide = '';
-        if (strtolower($guest->relation) === 'bride') {
-            $guestSide = 'Bride Side';
-        } elseif (strtolower($guest->relation) === 'groom') {
-            $guestSide = 'Groom Side';
-        }
-
-        $invitationType = '';
-        if ($guestCategory) {
-            $invitationType = ucfirst($guestCategory->group_type);
-        }
-
-        // Replace placeholders
-        $replacements = [
-            '[GUEST_NAME]' => '<span class="guest-name-highlight" style="font-weight: bold; color: inherit;">' . $guestAddressing . '</span>',
-            '[GUEST_SIDE]' => htmlspecialchars($guestSide),
-            '[INVITATION_TYPE]' => htmlspecialchars($invitationType),
-            '[BRIDE_NAME]' => htmlspecialchars($bride),
-            '[GROOM_NAME]' => htmlspecialchars($groom),
-            '[BRIDE_INITIAL]' => htmlspecialchars(strtoupper($brideInitial)),
-            '[GROOM_INITIAL]' => htmlspecialchars(strtoupper($groomInitial)),
-            '[BRIDE_FATHER_NAME]' => htmlspecialchars($brideFather),
-            '[BRIDE_MOTHER_NAME]' => htmlspecialchars($brideMother),
-            '[GROOM_FATHER_NAME]' => htmlspecialchars($groomFather),
-            '[GROOM_MOTHER_NAME]' => htmlspecialchars($groomMother),
-            '[WEDDING_DATE]' => $date,
-            '[WEDDING_TIME]' => htmlspecialchars($time),
-            '[VENUE_NAME]' => htmlspecialchars($venueName),
-            '[VENUE_ADDRESS]' => htmlspecialchars($venueAddress),
-            '[VENUE_MAP_URL]' => $venueMap,
-            '[CEREMONIES]' => $ceremoniesHtml,
-            '[GALLERY]' => $galleryHtml,
-            '[ALBUMS]' => $albumsHtml,
-            '[VIDEOS]' => $videosHtml,
-            '[SAVE_THE_DATE]' => $saveDateHtml,
-            '[BACKGROUND_IMAGE]' => $bgUrl,
-            '[TITLE_COLOR]' => $invitation->text_color ?? '#b02663',
-            '[DETAILS_COLOR]' => $invitation->details_color ?? '#2b4c5e',
-        ];
-
-        $originalHtml = $html;
-        $html = str_replace(array_keys($replacements), array_values($replacements), $html);
-
-        // Auto-inject missing dynamic content ONLY for Ceremonies
-        $autoInject = '';
-        if ($ceremoniesHtml && !str_contains($originalHtml, '[CEREMONIES]')) {
-            $autoInject .= '<div style="margin-top:40px; text-align:center;"><h3 style="color:' . $replacements['[TITLE_COLOR]'] . '">Your Ceremonies</h3>' . $ceremoniesHtml . '</div>';
-        }
-
-        if (!empty($autoInject)) {
-            $injectionHtml = '<div style="max-width:800px; margin: 40px auto; padding: 20px; background: rgba(255,255,255,0.9); border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); font-family: sans-serif;">' . $autoInject . '</div>';
-            if (str_contains($html, '</body>')) {
-                $html = str_replace('</body>', $injectionHtml . "\n</body>", $html);
-            } else {
-                $html .= $injectionHtml;
-            }
         }
 
         // --- STICKY RSVP INJECTION ---
         $rsvpHtml = $this->generateStickyRsvpHtml($guest);
-        
+
         // Inject FontAwesome for RSVP icons if not present
         if (!str_contains($html, 'font-awesome')) {
             $faLink = '<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">';
@@ -501,7 +232,7 @@ class GuestInvitationController extends Controller
             }
         }
 
-        // Add padding to body so sticky footer doesn\'t overlap content
+        // Add padding to body so sticky footer doesn't overlap content
         $paddingStyle = '<style>body { padding-bottom: 100px !important; }</style>';
         if (str_contains($html, '</head>')) {
             $html = str_replace('</head>', $paddingStyle . "\n</head>", $html);
@@ -515,7 +246,7 @@ class GuestInvitationController extends Controller
             $html .= $rsvpHtml;
         }
 
-        return response($html, 200);
+        return response($html, 200)->header('Content-Type', 'text/html');
     }
 
     public function showGallery($uuid)

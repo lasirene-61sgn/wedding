@@ -81,7 +81,7 @@ class InvitationService
             // 1. Determine who is creating the invitation and put their name first
             if ($relation === 'bride' || $relation === 'groom') {
                 // For bride_groom_invit template
-                $msg91TemplateId = env('MSG91_FLOW_COUPLE_ID', '6a17d05b5e19870c280f5242');#
+                $msg91TemplateId = env('MSG91_FLOW_COUPLE_ID', '6af5626304c11b410c0e9aa5');#
                 $smsVariables = [
                     'var1' => $invitation->bride_name ?? 'Bride',
                     'var2' => $invitation->groom_name ?? 'Groom',
@@ -89,7 +89,7 @@ class InvitationService
                 ];
             } elseif ($relation === 'bride_parent') {
                 // For Invite_Bride template
-                $msg91TemplateId = env('MSG91_FLOW_BRIDE_PARENT_ID', '68a577370fc63d1e78442d26');#
+                $msg91TemplateId = env('MSG91_FLOW_BRIDE_PARENT_ID', '6af42ebe3170d44874004e12');#
                 $smsVariables = [
                     'var1' => $invitation->bride_mother_name ?? '',
                     'var2' => $invitation->bride_father_name ?? '',
@@ -97,7 +97,7 @@ class InvitationService
                 ];
             } elseif ($relation === 'groom_parent') {
                 // For Invite_Groom template
-                $msg91TemplateId = env('MSG91_FLOW_GROOM_PARENT_ID', '');#68a598a35af05446a26303f9
+                $msg91TemplateId = env('MSG91_FLOW_GROOM_PARENT_ID', '68a598a35af05446a26303f9');#68a598a35af05446a26303f9
                 $smsVariables = [
                     'var1' => $invitation->groom_mother_name ?? '',
                     'var2' => $invitation->groom_father_name ?? '',
@@ -770,25 +770,33 @@ class InvitationService
         }
     }
 
-    public function sendBulkReminders(GuestList $guest, array $channels, string $ceremonyNames = '')
+    public function sendBulkReminders(GuestList $guest, array $channels, string $ceremonyNames = '', string $mediaType = 'image'): bool
     {
+        $anySuccess = false;
+
         foreach ($channels as $channel) {
             try {
                 if ($channel === 'sms' && $guest->guest_number) {
                     $this->sendReminderSMS($guest, $ceremonyNames);
+                    $anySuccess = true;
                 }
 
                 if ($channel === 'whatsapp') {
-                    $this->sendReminderWhatsApp($guest);
+                    if ($this->sendReminderWhatsApp($guest, $mediaType)) {
+                        $anySuccess = true;
+                    }
                 }
 
                 if ($channel === 'email' && $guest->guest_email) {
                     $this->sendReminderEmail($guest, $ceremonyNames);
+                    $anySuccess = true;
                 }
             } catch (\Exception $e) {
                 Log::error("Failed to send reminder via {$channel} to guest {$guest->id}: " . $e->getMessage());
             }
         }
+
+        return $anySuccess;
     }
 
     protected function sendReminderSMS(GuestList $guest, string $ceremonyNames)
@@ -798,15 +806,15 @@ class InvitationService
         \Illuminate\Support\Facades\Log::info("sendReminderSMS triggered for Guest ID {$guest->id}");
     }
 
-    protected function sendReminderWhatsApp(\App\Models\GuestList $guest)
+    protected function sendReminderWhatsApp(\App\Models\GuestList $guest, string $mediaType = 'image'): bool
     {
-        \Illuminate\Support\Facades\Log::info("sendReminderWhatsApp started for Guest ID {$guest->id}");
+        \Illuminate\Support\Facades\Log::info("sendReminderWhatsApp started for Guest ID {$guest->id} ({$mediaType})");
         $authKey = env('MSG91_AUTH_KEY');
         $rawNumber = $guest->whatsapp_number ?? $guest->guest_number;
         
         if (empty($rawNumber)) {
             \Illuminate\Support\Facades\Log::warning("Guest {$guest->id} has no phone number.");
-            return;
+            return false;
         }
 
         $cleanNumber = preg_replace('/[^0-9]/', '', $rawNumber);
@@ -817,7 +825,7 @@ class InvitationService
         $invitation = \App\Models\Invitation::with('venue')->where('host_id', $guest->host_id)->latest()->first();
         if (!$invitation) {
             \Illuminate\Support\Facades\Log::error("No invitation found for Host ID {$guest->host_id}");
-            return;
+            return false;
         }
 
         $weddingDateString = $invitation->wedding_date ?? null;
@@ -834,10 +842,24 @@ class InvitationService
         }
 
         $host = \App\Models\Host::find($guest->host_id);
-        $imageUrl = $host->reminder_image ? env('APP_URL') . '/storage/' . $host->reminder_image : 'https://picsum.photos/600/400';
+        $isVideo = ($mediaType === 'video');
 
-        if (str_contains($imageUrl, 'localhost') || str_contains($imageUrl, '127.0.0.1')) {
-            $imageUrl = 'https://picsum.photos/600/400';
+        if ($isVideo) {
+            $mediaPath = $host ? $host->reminder_video : null;
+            $mediaUrl = $mediaPath ? rtrim(env('APP_URL'), '/') . '/storage/' . ltrim($mediaPath, '/') : '';
+            if (empty($mediaUrl) || str_contains($mediaUrl, 'localhost') || str_contains($mediaUrl, '127.0.0.1')) {
+                $mediaUrl = 'https://www.w3schools.com/html/mov_bbb.mp4';
+            }
+            $templateName = env('MSG91_REMINDER_VIDEO_TEMPLATE', 'remin_der_video');
+            $headerType = 'video';
+        } else {
+            $mediaPath = $host ? $host->reminder_image : null;
+            $mediaUrl = $mediaPath ? rtrim(env('APP_URL'), '/') . '/storage/' . ltrim($mediaPath, '/') : 'https://picsum.photos/600/400';
+            if (str_contains($mediaUrl, 'localhost') || str_contains($mediaUrl, '127.0.0.1')) {
+                $mediaUrl = 'https://picsum.photos/600/400';
+            }
+            $templateName = env('MSG91_REMINDER_IMAGE_TEMPLATE', 'remin_der');
+            $headerType = 'image';
         }
 
         $venueName = $invitation->venue ? $invitation->venue->venue_name : 'Our Wedding Venue';
@@ -868,7 +890,7 @@ class InvitationService
                 'messaging_product' => 'whatsapp',
                 'type' => 'template',
                 'template' => [
-                    'name' => 'remin_der',
+                    'name' => $templateName,
                     'language' => ['code' => 'en', 'policy' => 'deterministic'],
                     'namespace' => 'bc3735fb_a2e9_4e83_8b62_377bca25c09f',
                     'to_and_components' => [
@@ -876,8 +898,8 @@ class InvitationService
                             'to' => [$cleanNumber],
                             'components' => [
                                 'header_1' => [
-                                    'type' => 'image',
-                                    'value' => $imageUrl
+                                    'type' => $headerType,
+                                    'value' => $mediaUrl
                                 ],
                                 'body_var_1' => ['type' => 'text', 'value' => (string)$daysText, 'parameter_name' => 'var_1'],
                                 'body_var_2' => ['type' => 'text', 'value' => $safeVar2, 'parameter_name' => 'var_2'],
@@ -898,6 +920,8 @@ class InvitationService
 
         Log::info("MSG91 Payload: ", $payload);
         Log::info("MSG91 Response: " . $response->body());
+
+        return $response->successful();
     }
 
     protected function sendReminderEmail(GuestList $guest, string $ceremonyNames)

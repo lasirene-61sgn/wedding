@@ -24,9 +24,10 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       font-family: 'Poppins', sans-serif;
       background-color: #23192d;
       color: var(--text-dark);
@@ -94,10 +95,16 @@
       transform: translateY(-2px);
     }
 
-    @media (max-width: 375px) {
+    @media (max-width: 400px) {
       .countdown-circle {
-        width: 60px;
-        height: 60px;
+        width: 58px;
+        height: 58px;
+      }
+    }
+    @media (max-width: 340px) {
+      .countdown-circle {
+        width: 52px;
+        height: 52px;
       }
     }
 
@@ -291,7 +298,7 @@
 <body class="min-h-screen flex flex-col items-center justify-start sm:py-6">
 
   <!-- MAIN MOBILE-FIRST WEDDING INVITATION CONTAINER -->
-  <main class="invitation-canvas pb-10 select-none">
+  <main class="invitation-canvas sm:rounded-2xl pb-10 select-none">
 
     <!-- Floating Animated Lavender & Pink Flower Petals Overlay -->
     <div aria-hidden="true" class="absolute inset-0 overflow-hidden pointer-events-none z-30">
@@ -330,23 +337,23 @@
          ========================================== -->
     <header class="relative z-10 pt-3 px-4 reveal-up">
       <!-- Top 3 Invocations -->
-      <div class="grid grid-cols-3 text-center text-[8.5px] sm:text-[9.5px] font-hindi font-semibold text-gray-800 tracking-tight mb-1.5">
-        <div class="text-left pl-6">॥ जय जिनेन्द्र ॥</div>
+      <div class="grid grid-cols-3 text-center text-[8px] sm:text-[9.5px] font-hindi font-semibold text-gray-800 tracking-tight mb-1.5 gap-1">
+        <div class="text-left pl-2 sm:pl-6">॥ जय जिनेन्द्र ॥</div>
         <div class="text-center">॥ श्री गणेशाय नमः ॥</div>
-        <div class="text-right pr-6">॥ जय महावीर ॥</div>
+        <div class="text-right pr-2 sm:pr-6">॥ जय महावीर ॥</div>
       </div>
 
       <!-- Second Row: Left Shloka + Center Ganesha Medallion + Right Shloka -->
-      <div class="flex items-center justify-between px-1 mt-0.5">
+      <div class="flex items-center justify-between px-0.5 sm:px-1 mt-0.5 gap-1">
         <!-- Left Shloka -->
-        <div class="w-[30%] text-center font-hindi text-[7.5px] sm:text-[8px] leading-[1.35] text-gray-800 font-medium">
+        <div class="w-[30%] text-center font-hindi text-[7px] sm:text-[8px] leading-[1.35] text-gray-800 font-medium">
           <div>मंगलम् भगवान वीरो,</div>
           <div>मंगलम् गौतमो गणी।</div>
         </div>
 
         <!-- Center Ornamental Swirls + Lotus Ganesha Circle -->
         <div class="w-[40%] flex items-center justify-center relative pulse-soft">
-          <svg class="w-40 h-16" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg class="w-28 sm:w-40 max-w-full h-auto" viewBox="0 0 220 90" fill="none" xmlns="http://www.w3.org/2000/svg">
             <!-- Left Ornamental Filigree Swirl -->
             <path d="M74 54 C62 54, 58 40, 48 42 C40 43, 42 55, 50 55 C55 55, 53 47, 48 48 M74 54 C60 58, 52 68, 38 65 C28 63, 28 52, 35 50 C40 49, 43 55, 38 57 M62 56 C52 62, 46 66, 30 62" stroke="#2c2233" stroke-width="1.3" stroke-linecap="round"/>
             <circle cx="33" cy="60" r="1.5" fill="#2c2233"/>
@@ -400,19 +407,19 @@
     <section class="relative z-10 text-center mt-8 px-6">
 
       <!-- 3. Right Edge Perched Bird + Branch Directly Underneath Its Feet (No text overlap) -->
-      <div class="absolute -top-8 -right-2 w-28 sm:w-32 h-44 pointer-events-none z-20">
+      <div class="absolute -top-6 -right-2 w-20 sm:w-32 h-32 sm:h-44 pointer-events-none z-20 opacity-85 sm:opacity-100">
         <!-- Branch positioned lower & flush right directly under Right Bird's feet (3893 [Converted]-01 1.png) -->
         <img
           src="images/happywedsecond/3893 [Converted]-01 1.png"
           alt="Right Bird Branch"
-          class="absolute top-[86px] sm:top-[96px] -right-3 w-20 sm:w-24 h-auto object-contain opacity-100 branch-right-anim"
+          class="absolute top-[60px] sm:top-[96px] -right-2 sm:-right-3 w-16 sm:w-24 h-auto object-contain opacity-100 branch-right-anim"
           onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 120 50&quot; fill=&quot;none&quot;><path d=&quot;M0 35 C35 28, 65 22, 95 35 C105 40, 112 39, 120 42&quot; stroke=&quot;#5c3a28&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot;/><path d=&quot;M48 26 C58 18, 66 10, 78 8&quot; stroke=&quot;#5c3a28&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot;/></svg>');"
         />
         <!-- Right Bird Perched on the Branch (QmR7fO@4x 1.png) -->
         <img
           src="images/happywedsecond/QmR7fO@4x 1.png"
           alt="Perched Bird Right"
-          class="absolute top-0 -right-1 w-24 sm:w-28 h-auto object-contain opacity-100 bird-right-anim"
+          class="absolute top-0 -right-1 w-16 sm:w-28 h-auto object-contain opacity-100 bird-right-anim"
           onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 130 160&quot; fill=&quot;none&quot;><path d=&quot;M84 58 C72 28, 66 12, 82 6 C94 14, 105 35, 108 58 Z&quot; fill=&quot;#84c7d0&quot; opacity=&quot;0.85&quot;/><path d=&quot;M102 64 C115 55, 125 52, 130 60 C125 72, 114 78, 104 78 Z&quot; fill=&quot;#5c4638&quot;/><path d=&quot;M108 98 L126 136 L114 138 L98 102 Z&quot; fill=&quot;#b8c4cc&quot;/><path d=&quot;M62 60 C75 56, 94 64, 106 84 C112 95, 108 106, 96 106 C80 106, 68 90, 62 74 Z&quot; fill=&quot;#7fd1c7&quot;/><path d=&quot;M52 56 C58 48, 72 48, 78 56 C78 65, 68 72, 58 68 C52 65, 50 60, 52 56 Z&quot; fill=&quot;#f5d042&quot;/><path d=&quot;M51 56 C58 55, 66 56, 73 60 C66 61, 57 60, 51 58 Z&quot; fill=&quot;#1f1f1f&quot;/><path d=&quot;M52 56 C42 58, 34 61, 29 64 C36 63, 44 61, 53 59 Z&quot; fill=&quot;#2b2b2b&quot;/><path d=&quot;M84 102 L75 124 M92 105 L86 126&quot; stroke=&quot;#4a3525&quot; stroke-width=&quot;1.6&quot;/></svg>');"
         />
       </div>
@@ -526,7 +533,7 @@
       </svg>
 
       <!-- 4 White Circular Countdown Badges -->
-      <div class="relative z-10 flex items-center justify-center gap-3 sm:gap-4 my-2 reveal-up delay-200">
+      <div class="relative z-10 flex items-center justify-center gap-2 sm:gap-4 my-2 reveal-up delay-200">
         <!-- Days -->
         <div class="countdown-circle cd-anim-1">
           <span id="cd-days" class="text-[16px] sm:text-[17px] font-semibold text-[#8e37b8] leading-none">344</span>
@@ -553,7 +560,7 @@
     <!-- ==========================================
          SECTION 4: SANGEET / EVENT CAROUSEL CARD
          ========================================== -->
-    <section class="relative z-10 mt-12 px-7 reveal-scale">
+    <section class="relative z-10 mt-12 px-5 sm:px-7 reveal-scale">
 
       <!-- Decorative subtle floral sprigs behind top-left & bottom-right of card (IuNf7o@4x 1.png) -->
       <img
@@ -576,18 +583,18 @@
         <button
           id="prevEventBtn"
           aria-label="Previous Event"
-          class="carousel-btn absolute -left-4 top-1/2 -translate-y-1/2">
+          class="carousel-btn absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
           </svg>
         </button>
 
         <!-- White Rounded Card -->
-        <div id="eventCardContainer" class="event-card w-full py-5 px-4 sm:px-6 flex items-center justify-between gap-2">
+        <div id="eventCardContainer" class="event-card w-full py-5 px-5 sm:px-6 flex flex-col min-[420px]:flex-row items-center justify-between gap-3 min-[420px]:gap-2">
 
           <!-- Left Column: Cute Indian Wedding Couple Cartoon SVG -->
-          <div class="w-[46%] flex justify-center items-center couple-anim">
-            <svg class="w-36 h-44 sm:w-40 sm:h-48" viewBox="0 0 180 215" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <div class="w-[60%] min-[420px]:w-[46%] flex justify-center items-center couple-anim">
+            <svg class="w-28 h-36 min-[420px]:w-36 min-[420px]:h-44 sm:w-40 sm:h-48 max-w-full" viewBox="0 0 180 215" fill="none" xmlns="http://www.w3.org/2000/svg">
               <!-- Ground Shadow -->
               <ellipse cx="92" cy="204" rx="58" ry="6" fill="#e2dce8"/>
 
@@ -723,14 +730,14 @@
           </div>
 
           <!-- Right Column: Event Title, Date/Time, Venue & Dress Code Button -->
-          <div class="w-[54%] text-left pl-1 pr-1">
+          <div class="w-full min-[420px]:w-[54%] text-center min-[420px]:text-left pl-1 pr-1">
             <!-- Event Name ("Sangeet") -->
             <h3 id="eventTitle" class="font-script text-[27px] sm:text-[30px] text-[#8e37b8] leading-tight mb-3">
               Sangeet
             </h3>
 
             <!-- Date & Time Row -->
-            <div class="flex items-start gap-2 mb-2.5">
+            <div class="flex items-start justify-center min-[420px]:justify-start gap-2 mb-2.5">
               <!-- Purple Calendar Icon -->
               <svg class="w-3.5 h-3.5 text-[#8e37b8] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -744,7 +751,7 @@
             </div>
 
             <!-- Location Venue Row -->
-            <div class="flex items-start gap-2 mb-4">
+            <div class="flex items-start justify-center min-[420px]:justify-start gap-2 mb-4">
               <!-- Purple Map Pin Icon -->
               <svg class="w-3.5 h-3.5 text-[#8e37b8] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-5.5-7-11a7 7 0 1114 0c0 5.5-7 11-7 11z"/>
@@ -769,7 +776,7 @@
         <button
           id="nextEventBtn"
           aria-label="Next Event"
-          class="carousel-btn absolute -right-4 top-1/2 -translate-y-1/2">
+          class="carousel-btn absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
           </svg>
@@ -788,83 +795,10 @@
     <!-- ==========================================
          SECTION 5: COMPLIMENTS & SHARING HAPPINESS
          ========================================== -->
-    <section class="relative z-10 text-center mt-10 px-8">
+    
 
-      <!-- 8A. Left Edge Green Leafy Lavender Floral Sprig -->
-      <img
-        src="images/happywedsecond/Asset 7@4x 2.png"
-        alt="Left Floral Sprig"
-        class="absolute top-[75px] -left-2 w-14 sm:w-16 h-auto object-contain pointer-events-none z-20 opacity-100 sway-slow"
-        onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 80 120&quot; fill=&quot;none&quot;><path d=&quot;M0 30 Q25 55 30 95&quot; stroke=&quot;#789c4a&quot; stroke-width=&quot;1.8&quot; fill=&quot;none&quot;/><path d=&quot;M12 42 C22 36, 32 40, 26 48 C20 52, 14 48, 12 42 Z&quot; fill=&quot;#8cb359&quot;/><ellipse cx=&quot;18&quot; cy=&quot;82&quot; rx=&quot;14&quot; ry=&quot;8&quot; transform=&quot;rotate(-15 18 82)&quot; fill=&quot;#9f95d9&quot; opacity=&quot;0.95&quot;/><ellipse cx=&quot;38&quot; cy=&quot;78&quot; rx=&quot;12&quot; ry=&quot;6&quot; transform=&quot;rotate(-25 38 78)&quot; fill=&quot;#887ec7&quot; opacity=&quot;0.95&quot;/></svg>');"
-      />
-
-      <!-- 8B. Right Edge Green Leafy Lavender Floral Sprig (Mirrored horizontally) -->
-      <img
-        src="images/happywedsecond/Asset 7@4x 2.png"
-        alt="Right Floral Sprig"
-        class="absolute top-[25px] -right-2 w-14 sm:w-16 h-auto object-contain pointer-events-none z-20 opacity-100 sway-mirrored"
-        onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 80 120&quot; fill=&quot;none&quot;><path d=&quot;M0 30 Q25 55 30 95&quot; stroke=&quot;#789c4a&quot; stroke-width=&quot;1.8&quot; fill=&quot;none&quot;/><path d=&quot;M12 42 C22 36, 32 40, 26 48 C20 52, 14 48, 12 42 Z&quot; fill=&quot;#8cb359&quot;/><ellipse cx=&quot;18&quot; cy=&quot;82&quot; rx=&quot;14&quot; ry=&quot;8&quot; transform=&quot;rotate(-15 18 82)&quot; fill=&quot;#9f95d9&quot; opacity=&quot;0.95&quot;/><ellipse cx=&quot;38&quot; cy=&quot;78&quot; rx=&quot;12&quot; ry=&quot;6&quot; transform=&quot;rotate(-25 38 78)&quot; fill=&quot;#887ec7&quot; opacity=&quot;0.95&quot;/></svg>');"
-      />
-
-      <!-- Block 1: With Best Compliments -->
-      <div class="reveal-up">
-        <h4 class="text-[10.5px] sm:text-[11px] font-medium text-[#8e37b8] mb-1.5">
-          With Best Compliments
-        </h4>
-        <p class="text-[7.5px] sm:text-[8px] text-gray-700 leading-[1.5] max-w-[290px] mx-auto">
-          Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,
-        </p>
-      </div>
-
-      <!-- Ornamental Divider 1 -->
-      <div class="my-4 flex items-center justify-center reveal-scale">
-        <svg class="w-44 h-3.5" viewBox="0 0 200 16" fill="none">
-          <line x1="20" y1="8" x2="82" y2="8" stroke="#8e37b8" stroke-width="0.9"/>
-          <circle cx="35" cy="8" r="1.8" fill="#8e37b8"/>
-          <path d="M82 8 C86 3, 92 3, 95 8 C92 13, 86 13, 82 8 Z" stroke="#8e37b8" stroke-width="0.9"/>
-          <path d="M100 4 L104 8 L100 12 L96 8 Z" fill="#8e37b8" opacity="0.3" stroke="#8e37b8" stroke-width="0.9"/>
-          <path d="M118 8 C114 3, 108 3, 105 8 C108 13, 114 13, 118 8 Z" stroke="#8e37b8" stroke-width="0.9"/>
-          <circle cx="165" cy="8" r="1.8" fill="#8e37b8"/>
-          <line x1="118" y1="8" x2="180" y2="8" stroke="#8e37b8" stroke-width="0.9"/>
-        </svg>
-      </div>
-
-      <!-- Block 2: Sharing The Happiness -->
-      <div class="reveal-up delay-100">
-        <h4 class="text-[10.5px] sm:text-[11px] font-medium text-[#8e37b8] mb-1.5">
-          Sharing The Happiness
-        </h4>
-        <p class="text-[7.5px] sm:text-[8px] text-gray-700 leading-[1.5] max-w-[290px] mx-auto">
-          Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,
-        </p>
-      </div>
-
-      <!-- Ornamental Divider 2 -->
-      <div class="my-4 flex items-center justify-center reveal-scale">
-        <svg class="w-44 h-3.5" viewBox="0 0 200 16" fill="none">
-          <line x1="20" y1="8" x2="82" y2="8" stroke="#8e37b8" stroke-width="0.9"/>
-          <circle cx="35" cy="8" r="1.8" fill="#8e37b8"/>
-          <path d="M82 8 C86 3, 92 3, 95 8 C92 13, 86 13, 82 8 Z" stroke="#8e37b8" stroke-width="0.9"/>
-          <path d="M100 4 L104 8 L100 12 L96 8 Z" fill="#8e37b8" opacity="0.3" stroke="#8e37b8" stroke-width="0.9"/>
-          <path d="M118 8 C114 3, 108 3, 105 8 C108 13, 114 13, 118 8 Z" stroke="#8e37b8" stroke-width="0.9"/>
-          <circle cx="165" cy="8" r="1.8" fill="#8e37b8"/>
-          <line x1="118" y1="8" x2="180" y2="8" stroke="#8e37b8" stroke-width="0.9"/>
-        </svg>
-      </div>
-
-      <!-- Block 3: Sharing The Happiness -->
-      <div class="reveal-up delay-200">
-        <h4 class="text-[10.5px] sm:text-[11px] font-medium text-[#8e37b8] mb-1.5">
-          Sharing The Happiness
-        </h4>
-        <p class="text-[7.5px] sm:text-[8px] text-gray-700 leading-[1.5] max-w-[290px] mx-auto">
-          Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s,
-        </p>
-      </div>
-
-      <!-- White Horizontal Bar Pill Divider -->
-      <div class="w-28 h-[3px] bg-white rounded-full mx-auto mt-7 shadow-sm reveal-scale"></div>
-    </section>
+    <!-- DYNAMIC_FAMILY_SLOT -->
+    <!-- DYNAMIC_GALLERY_SLOT -->
 
     <!-- ==========================================
          SECTION 6: FOOTER & FLORAL R.S.V.P
@@ -875,7 +809,7 @@
       <img
         src="images/happywedsecond/Asset 2@4x 1.png"
         alt="Bottom Left Floral Vase"
-        class="absolute -bottom-10 -left-2 w-24 sm:w-28 h-auto object-contain pointer-events-none z-20 opacity-100 sway-slow"
+        class="absolute -bottom-8 -left-2 w-16 sm:w-28 h-auto object-contain pointer-events-none z-20 opacity-90 sm:opacity-100 sway-slow"
         onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 110 190&quot; fill=&quot;none&quot;><path d=&quot;M22 45 C15 35, 28 24, 38 34 C46 26, 56 38, 46 48 C52 56, 38 66, 30 56 C20 62, 12 52, 22 45 Z&quot; fill=&quot;#b82979&quot;/><circle cx=&quot;34&quot; cy=&quot;46&quot; r=&quot;5&quot; fill=&quot;#f7cad0&quot;/><path d=&quot;M58 42 C65 34, 76 38, 72 47 C68 54, 56 50, 58 42 Z&quot; fill=&quot;#d9386a&quot;/><path d=&quot;M12 72 C28 68, 42 74, 48 82 C34 86, 18 82, 12 72 Z&quot; fill=&quot;#9c6b3b&quot;/><circle cx=&quot;18&quot; cy=&quot;128&quot; r=&quot;24&quot; fill=&quot;#3a6bc4&quot; opacity=&quot;0.9&quot;/><circle cx=&quot;24&quot; cy=&quot;152&quot; r=&quot;26&quot; fill=&quot;#2d54a3&quot; opacity=&quot;0.95&quot;/></svg>');"
       />
 
@@ -883,7 +817,7 @@
       <img
         src="images/happywedsecond/Asset 2@4x 1.png"
         alt="Bottom Right Floral Vase"
-        class="absolute -bottom-10 -right-2 w-24 sm:w-28 h-auto object-contain pointer-events-none z-20 opacity-100 sway-mirrored"
+        class="absolute -bottom-8 -right-2 w-16 sm:w-28 h-auto object-contain pointer-events-none z-20 opacity-90 sm:opacity-100 sway-mirrored"
         onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 110 190&quot; fill=&quot;none&quot;><path d=&quot;M22 45 C15 35, 28 24, 38 34 C46 26, 56 38, 46 48 C52 56, 38 66, 30 56 C20 62, 12 52, 22 45 Z&quot; fill=&quot;#b82979&quot;/><circle cx=&quot;34&quot; cy=&quot;46&quot; r=&quot;5&quot; fill=&quot;#f7cad0&quot;/><path d=&quot;M58 42 C65 34, 76 38, 72 47 C68 54, 56 50, 58 42 Z&quot; fill=&quot;#d9386a&quot;/><path d=&quot;M12 72 C28 68, 42 74, 48 82 C34 86, 18 82, 12 72 Z&quot; fill=&quot;#9c6b3b&quot;/><circle cx=&quot;18&quot; cy=&quot;128&quot; r=&quot;24&quot; fill=&quot;#3a6bc4&quot; opacity=&quot;0.9&quot;/><circle cx=&quot;24&quot; cy=&quot;152&quot; r=&quot;26&quot; fill=&quot;#2d54a3&quot; opacity=&quot;0.95&quot;/></svg>');"
       />
 
@@ -899,7 +833,7 @@
 
       <!-- Custom Floral "R . S . V . P" SVG Typography with Pink Roses on each letter -->
       <div class="my-5 flex justify-center">
-        <svg class="w-64 sm:w-72 h-16" viewBox="0 0 320 75" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <svg class="w-56 sm:w-72 max-w-full h-auto" viewBox="0 0 320 75" fill="none" xmlns="http://www.w3.org/2000/svg">
           <!-- Letter R -->
           <text x="18" y="60" class="font-rsvp" font-size="54" font-weight="700" fill="none" stroke="#1f1f1f" stroke-width="1.6">R</text>
           <path d="M25 18 L25 60 M22 18 L38 18 C48 18, 48 36, 36 38 L52 60" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round"/>
@@ -955,8 +889,8 @@
         </svg>
       </div>
 
-      <!-- Contact Phone Numbers -->
-      <div class="space-y-1.5 text-[10px] sm:text-[10.8px] text-gray-800 font-medium">
+      <!-- Contact Phone Numbers (hidden temporarily per host request) -->
+      <div class="space-y-1.5 text-[10px] sm:text-[10.8px] text-gray-800 font-medium" style="display:none;">
         <p>
           <a href="tel:+915212555456" class="hover:text-[#8e37b8] transition-colors">
             Jagat Dudheria - +91 52125 55456
